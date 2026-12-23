@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpendTask</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <header class="topbar">
+        <h1>SpendTask</h1>
+        <p>لوحة لإدارة المهام المفتوحة وتفاصيلها ومصاريفها في مكان واحد</p>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="flash-box">
+                    {% for message in messages %}
+                        <p>{{ message }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- بطاقات الملخص: Task Count على الشمال + الإنجاز + إجمالي المصاريف -->
+        <section class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-label">Task Count</span>
+                <strong class="stat-value">{{ total_tasks }}</strong>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">إنجاز المهام</span>
+                <strong class="stat-value">({{ completion_pct }}%) {{ completed_tasks }} / {{ total_tasks }}</strong>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">إجمالي المصاريف</span>
+                <strong class="stat-value">{{ "%.2f"|format(total_expenses) }}</strong>
+            </div>
+        </section>
+
+        <!-- فورم موحد بزرار واحد لإضافة المهمة وتفاصيلها بأي عدد -->
+        <section class="card">
+            <h2>إضافة مهمة كاملة (عدد مفتوح)</h2>
+            <form action="/add-full-task" method="post" class="unified-form">
+                <input type="text" name="task_title" placeholder="المهمة الرئيسية (مثال: رحلة)">
+                <input type="text" name="expense_title" placeholder="تفاصيل / مستلزمات (مثال: أكل، مواصلات)">
+                <input type="text" name="category" placeholder="الفئة (مثال: سفر، طعام)">
+                <input type="number" step="any" name="amount" placeholder="القيمة / الرقم (أي رقم)">
+                <button type="submit" class="btn-primary">إضافة المهمة كاملة</button>
+            </form>
+        </section>
+
+        <section class="lists-grid">
+            <!-- قائمة المهام المفتوحة -->
+            <div class="card">
+                <h2>المهام</h2>
+                {% if tasks %}
+                    <ul class="item-list">
+                        {% for task in tasks %}
+                            <li class="item-row {% if task.done == 1 %}is-done{% endif %}">
+                                <span class="item-title">{{ task.title }}</span>
+                                <div class="actions">
+                                    <form action="/toggle-task/{{ task.id }}" method="post">
+                                        <button type="submit" class="btn-secondary">
+                                            {% if task.done == 1 %}إلغاء الإتمام{% else %}تم{% endif %}
+                                        </button>
+                                    </form>
+                                    <form action="/delete-task/{{ task.id }}" method="post">
+                                        <button type="submit" class="btn-danger">حذف</button>
+                                    </form>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="empty-msg">لا توجد مهام مضافة بعد.</p>
+                {% endif %}
+            </div>
+
+            <!-- قائمة التفاصيل والمصاريف -->
+            <div class="card">
+                <h2>التفاصيل والمصاريف</h2>
+                {% if expenses %}
+                    <ul class="item-list">
+                        {% for expense in expenses %}
+                            <li class="item-row">
+                                <div>
+                                    <strong class="item-title">{{ expense.title }}</strong>
+                                    <small class="meta">{{ expense.category }} — {{ expense.amount }}</small>
+                                </div>
+                                <form action="/delete-expense/{{ expense.id }}" method="post">
+                                    <button type="submit" class="btn-danger">حذف</button>
+                                </form>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="empty-msg">لا توجد تفاصيل أو مصاريف مسجلة بعد.</p>
+                {% endif %}
+            </div>
+        </section>
+    </main>
+</body>
+</html>
